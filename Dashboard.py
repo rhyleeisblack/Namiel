@@ -51,7 +51,9 @@ class Dashboard:
             {"code": "BSARCH", "name": "BS Architecture",             "instructor": "Prof. Cruz",      "units": 204},
         ]
         self.activity_log: list[dict] = []
-        self.current_user  = ""
+        self.current_user = username if username else "admin"
+
+        self._log(f"User '{self.current_user}' logged in")
         self._edit_idx: int | None = None
         self.form_vars:    dict[str, tk.StringVar] = {}
         self.theme_name    = "light"
@@ -81,19 +83,33 @@ class Dashboard:
 
     def _style_tree(self):
         s = ttk.Style()
-        s.configure("Treeview",
-                    font=("Arial", 10), rowheight=29,
-                    background=self.T["CARD"],
-                    fieldbackground=self.T["CARD"],
-                    foreground=self.T["TEXT"])
-        s.configure("Treeview.Heading",
-                    font=("Arial", 10, "bold"),
-                    background=self.T["ACCENT"],
-                    foreground="#ffffff",
-                    relief="flat")
-        s.map("Treeview",
-              background=[("selected", self.T["ACCENT"])],
-              foreground=[("selected", "#ffffff")])
+
+        s.theme_use("clam")
+
+        s.configure(
+            "Treeview",
+            font=("Segoe UI", 10),
+            rowheight=34,
+            background=self.T["CARD"],
+            fieldbackground=self.T["CARD"],
+            foreground=self.T["TEXT"],
+            borderwidth=0
+        )
+
+        s.configure(
+            "Treeview.Heading",
+            font=("Segoe UI Semibold", 10),
+            background=self.T["ACCENT"],
+            foreground="#ffffff",
+            padding=8,
+            relief="flat"
+        )
+
+        s.map(
+            "Treeview",
+            background=[("selected", "#3b82f6")],
+            foreground=[("selected", "#ffffff")]
+        )
 
     def _clear(self, widget=None):
         for c in (widget or self.root).winfo_children():
@@ -854,25 +870,27 @@ class Dashboard:
                   bg=self.T["DANGER"]).pack(side="right")
 
         tf = self._card(self._content)
-        tf.pack(fill="both", expand=True, padx=20, pady=(0,10))
-        cols = ("#","Timestamp","Action")
+        tf.pack(fill="both", expand=True, padx=20, pady=(0, 10))
+        cols = ("#", "Timestamp", "Action")
         lt = ttk.Treeview(tf, columns=cols, show="headings", selectmode="browse")
         vsb = ttk.Scrollbar(tf, orient="vertical", command=lt.yview)
         lt.configure(yscrollcommand=vsb.set)
         vsb.pack(side="right", fill="y")
         lt.pack(fill="both", expand=True)
         self._style_tree()
-        for col, w, anchor in [("#",40,"center"),
-                                ("Timestamp",160,"center"),
-                                ("Action",700,"w")]:
+        for col, w, anchor in [
+            ("#", 45, "center"),
+            ("Timestamp", 170, "center"),
+            ("Action", 500, "center")
+        ]:
             lt.heading(col, text=col)
             lt.column(col, width=w, anchor=anchor, minwidth=30)
-        lt.tag_configure("odd",  background=self.T["ROW_ODD"])
+        lt.tag_configure("odd", background=self.T["ROW_ODD"])
         lt.tag_configure("even", background=self.T["ROW_EVEN"])
         if self.activity_log:
             for i, entry in enumerate(self.activity_log):
-                lt.insert("", "end", tags=("odd" if i%2 else "even",),
-                          values=(i+1, entry["timestamp"], entry["action"]))
+                lt.insert("", "end", tags=("odd" if i % 2 else "even",),
+                          values=(i + 1, entry["timestamp"], entry["action"]))
         else:
             tk.Label(tf, text="No activity recorded yet.",
                      font=("Arial", 10), bg=self.T["CARD"],
@@ -1055,4 +1073,3 @@ if __name__ == "__main__":
     root = tk.Tk()
     Dashboard(root)
     root.mainloop()
-
